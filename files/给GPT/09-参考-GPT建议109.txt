@@ -1,0 +1,35 @@
+# GPT建议109（用户转述原文）· 2026-12-31
+
+> 来源：用户 2026-12-31 转 GPT 对 G3 任务书 v1.1.1 草案 + 代理 v1.1.1 的复核；GPT 尝试写入 GitHub `GPT建议/GPT建议109.txt` 返回 403（Resource not accessible by integration），未落盘；以下为完整裁定正文。
+
+我已逐项读取 v1.1.1 任务书、代理源码、验证计划、155 项机械检查、Gate A/B 两份授权草案和插件核验记录。
+
+这次确实比 v1.1 有实质进步：**代理已经取消单方向 `recv()` 超时，改为共享活动时间**；新 run 的路径也基本统一；两段授权的结构成立。**但我发现还有两个不能放过的问题**：
+
+- 代理目前只记录 `idle_timeout_close`，没有按 GPT建议108 要求补齐正常 EOF、relay 异常等连接结束原因日志。
+- 旧 Docker Engine 仍在运行，而新 run 的 S00 基线要求 Engine `masked/inactive`。现有 Gate A 又明确禁止停止 Engine，因此两份授权之间缺少一个旧现场收尾/环境归一化步骤。
+
+所以我的结论是：**v1.1.1 方向接受，但暂不签发 FINAL ACCEPTED；先补齐这两个 P0，再处理少量验证计划和授权文本修订。**
+
+## GPT建议109 已形成，但未能落盘
+
+我尝试写入 `GPT建议/GPT建议109.txt`，GitHub 连接器返回 403：`Resource not accessible by integration`。**没有成功创建文件，也没有修改仓库。** 上面的完整裁定正文可以直接转交 ZCode 落盘。
+
+## 本轮最重要的修订清单
+
+| 优先级 | 修订内容 |
+|----|----|
+| P0-1 | 代理补齐 `normal_eof`、`idle_timeout_close`、`relay_error` 连接结束日志 |
+| P0-2 | 增加 Gate 0，处理旧 Engine、旧预算监控和新 run 环境归一化 |
+| P0-3 | Gate A 结束停止 18080/18081/18082，Gate B 按阶段重新启动代理 |
+| P1-1 | V1/V2 的 allowlist 收窄到 `cdn.alpinelinux.org` |
+| P1-2 | `--idle-timeout` 拒绝 NaN、Infinity、零和负数 |
+| P1-3 | 修订后重新运行机械检查 |
+
+**关于旧现场，我的明确建议是：先不要进入 Gate A。** 旧 Engine 仍 running，旧 PID 3404 仍写旧 EV；这两个状态必须有序收尾。keepalive 则先查明身份与用途，不要直接杀进程。
+
+另外，Gate A 结束后不应保留 18080 主代理等待 Gate B。Gate A 的任务是验证并封存，不是让一个后台代理长期运行。
+
+## 当前仍未授权
+
+我没有停止 PID 3404、没有停止 Docker Engine、没有部署代理，也没有运行任何测试。下一步应让 ZCode 按建议109修订任务书和代理，再提交新版本复核。
